@@ -1,0 +1,4 @@
+bin.name = "chessimg2pos-reference"
+args = ["изображение.png", "--weights", "rust-anything-missing-checkpoint.pt"]
+status.code = 1
+fs.sandbox = true

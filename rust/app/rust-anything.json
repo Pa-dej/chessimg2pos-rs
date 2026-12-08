@@ -1,0 +1,10 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "chessimg2pos-reference",
+  "commands": [
+    "benchmark",
+    "export-onnx",
+    "train"
+  ],
+  "units": []
+}

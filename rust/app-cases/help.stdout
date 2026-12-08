@@ -1,0 +1,17 @@
+usage: chessimg2pos [-h] [--json] [--weights WEIGHTS] [--no-legality]
+                    [--lichess] [--version]
+                    images [images ...]
+
+Chess image to FEN
+
+positional arguments:
+  images
+
+options:
+  -h, --help         show this help message and exit
+  --json             print full results as JSON lines
+  --weights WEIGHTS  v2 checkpoint (.pt) or directory with
+                     board.onnx/locator.onnx
+  --no-legality
+  --lichess          also print a lichess analysis URL
+  --version          show program's version number and exit

@@ -1,0 +1,4 @@
+bin.name = "chessimg2pos-reference"
+args = ["image.png", "--weights"]
+status.code = 2
+fs.sandbox = true

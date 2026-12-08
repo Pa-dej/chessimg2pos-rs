@@ -1,0 +1,20 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "chessimg2pos-reference",
+  "run": [
+    "python",
+    "rust/reference_cli.py"
+  ],
+  "timeout_secs": 45,
+  "recorded": [
+    "version",
+    "help",
+    "missing-images",
+    "missing-weights",
+    "unknown-option",
+    "missing-weight-argument",
+    "train-help",
+    "export-onnx-help",
+    "benchmark-help"
+  ]
+}

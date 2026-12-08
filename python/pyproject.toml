@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "chessimg2pos"
 description = "Chess image to FEN: recognize chess positions from screenshots, diagrams and photos of a chessboard. Finds the board, reads all 64 squares, detects orientation."
-readme = "README.md"
+readme = "../README.md"
 license = "MIT"
 requires-python = ">=3.10"
 keywords = ["chess", "FEN", "image to FEN", "chess image to FEN", "chessboard recognition", "chess position recognition", "chess screenshot", "chess diagram", "chess vision", "lichess", "chess.com", "deep learning", "PyTorch", "ONNX", "computer vision", "image recognition"]

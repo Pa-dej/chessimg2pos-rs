@@ -1,0 +1,4 @@
+bin.name = "chessimg2pos-reference"
+args = ["train", "--help"]
+status.code = 0
+fs.sandbox = true

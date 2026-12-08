@@ -1,0 +1,13 @@
+usage: export_onnx.py [-h] [--out OUT] [--quantize] [--opset OPSET]
+                      [--check CHECK]
+                      checkpoint
+
+positional arguments:
+  checkpoint
+
+options:
+  -h, --help     show this help message and exit
+  --out OUT
+  --quantize
+  --opset OPSET
+  --check CHECK  directory of board images for a PyTorch/ONNX parity check

@@ -1,0 +1,19 @@
+{
+  "cpu": "Intel Core i5-10400",
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "threads": 1,
+  "runs": 40,
+  "warmup": 8,
+  "fen": "8/8/8/4p1K1/2k1P3/8/8/8",
+  "onnxRuntime": "1.23.2",
+  "python": {
+    "ms": 33.77,
+    "modelMs": 11.8,
+    "pipelineMs": 21.91
+  },
+  "rust": {
+    "ms": 26.7,
+    "modelMs": 11.53,
+    "pipelineMs": 15.21
+  }
+}

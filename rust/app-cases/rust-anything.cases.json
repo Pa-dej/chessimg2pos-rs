@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything-cases/1",
+  "original": {
+    "runtime": "python Python 3.10.11"
+  },
+  "cases": {
+    "benchmark-help": {
+      "digest": "eb6c61c9a6fce48998d41221e78a1dfa193c44b4edf486651af63ae8aa6a02e0",
+      "wild": []
+    },
+    "export-onnx-help": {
+      "digest": "b88d094f9f21fd6f070b72611c2835b45f351e55859350c772834f2e39d040d7",
+      "wild": []
+    },
+    "help": {
+      "digest": "7e331aead8a990fd162357978398decafea002658b2c5c2886159b0fc79dbc8d",
+      "wild": []
+    },
+    "missing-images": {
+      "digest": "b53fe47b7368a66ef65da1624d1f36ea7f67e20315eebc6ca9c678d7d28d6eb2",
+      "wild": []
+    },
+    "missing-weight-argument": {
+      "digest": "62eb5e08f3e7035d4f61150e85b080e44e3564329d75821139149f40513bdf81",
+      "wild": []
+    },
+    "missing-weights": {
+      "digest": "df0bc891b6580c7390af871c442db1cff71bb1969cc9333defe5309ea9354dcc",
+      "wild": []
+    },
+    "train-help": {
+      "digest": "a4796b93d221caf6fbfcead9f8ccdd439fb1fbf2c09da49ee051d3ceae1d6c2e",
+      "wild": []
+    },
+    "unknown-option": {
+      "digest": "13a53f0992316aea0cbc50365aa45c9bf323d8738267741be174b7a057c56d5c",
+      "wild": []
+    },
+    "version": {
+      "digest": "ef92db4815dfbd623b759613a0ead2817972e7c9ccde36c90d0c62705c464116",
+      "wild": []
+    }
+  }
+}

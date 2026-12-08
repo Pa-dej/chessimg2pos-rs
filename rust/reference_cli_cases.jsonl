@@ -1,0 +1,9 @@
+{"name":"version","args":["--version"]}
+{"name":"help","args":["--help"]}
+{"name":"missing-images","args":[]}
+{"name":"missing-weights","args":["изображение.png","--weights","rust-anything-missing-checkpoint.pt"]}
+{"name":"unknown-option","args":["--unknown"]}
+{"name":"missing-weight-argument","args":["image.png","--weights"]}
+{"name":"train-help","args":["train","--help"]}
+{"name":"export-onnx-help","args":["export-onnx","--help"]}
+{"name":"benchmark-help","args":["benchmark","--help"]}

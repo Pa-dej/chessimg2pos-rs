@@ -1,0 +1,27 @@
+{
+  "unit": "python/src/chessimg2pos/v2/fen.py",
+  "files": 1,
+  "fingerprint": "1e74c1fb918e51b7",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": true
+  },
+  "cases": 69,
+  "cases_hash": "5e500dd441630589",
+  "coverage": {
+    "lines": 15,
+    "reached": 15,
+    "files": [
+      {
+        "file": "python/src/chessimg2pos/v2/fen.py",
+        "lines": 15,
+        "reached": 15,
+        "missed": ""
+      }
+    ]
+  },
+  "generated": 69,
+  "dropped": 0,
+  "inapplicable": 0
+}

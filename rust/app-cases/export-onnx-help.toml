@@ -1,0 +1,4 @@
+bin.name = "chessimg2pos-reference"
+args = ["export-onnx", "--help"]
+status.code = 0
+fs.sandbox = true

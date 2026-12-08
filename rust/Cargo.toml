@@ -1,0 +1,55 @@
+[package]
+name = "chessimg2pos"
+version = "0.2.1"
+edition = "2024"
+
+[features]
+default = ["cli"]
+onnx = ["dep:ort", "serialization", "preprocess"]
+preprocess = ["dep:image"]
+serialization = ["dep:serde"]
+cli = ["onnx", "dep:clap", "dep:serde_json", "dep:sha2", "dep:tempfile", "dep:ureq", "dep:zip"]
+training-data = ["preprocess", "serialization", "dep:rand_mt", "dep:serde_json"]
+training-model = ["serialization", "dep:tch"]
+training = ["cli", "training-data", "training-model", "dep:candle-core"]
+export = ["training", "dep:prost"]
+
+[[bin]]
+name = "chessimg2pos"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "chessimg2pos-benchmark"
+path = "src/bin/benchmark.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "chessimg2pos-train"
+path = "src/bin/train.rs"
+required-features = ["training"]
+
+[[bin]]
+name = "chessimg2pos-export-onnx"
+path = "src/bin/export_onnx.rs"
+required-features = ["export"]
+
+[[example]]
+name = "compare"
+required-features = ["onnx"]
+
+[dependencies]
+candle-core = { version = "0.11.1", optional = true }
+chessimg2pos-fen = { path = "fen-core" }
+clap = { version = "4.5", optional = true, features = ["derive"] }
+image = { version = "0.25", optional = true, default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "pnm", "tiff", "webp"] }
+ort = { version = "=2.0.0-rc.11", optional = true, default-features = false, features = ["std", "load-dynamic"] }
+prost = { version = "0.14", optional = true }
+rand_mt = { version = "6.1", optional = true, default-features = false }
+serde = { version = "1", optional = true, features = ["derive"] }
+serde_json = { version = "1", optional = true }
+sha2 = { version = "0.10", optional = true }
+tempfile = { version = "3", optional = true }
+tch = { version = "=0.19.0", optional = true }
+ureq = { version = "3", optional = true }
+zip = { version = "4.6", optional = true, default-features = false, features = ["deflate"] }

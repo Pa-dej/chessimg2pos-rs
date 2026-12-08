@@ -1,0 +1,26 @@
+usage: train_v2.py [-h] --sampler SAMPLER [--eval [EVAL ...]]
+                   [--val [VAL ...]] [--steps STEPS] [--batch BATCH] [--lr LR]
+                   [--workers WORKERS] [--backbone BACKBONE]
+                   [--eval-every EVAL_EVERY] [--out OUT] [--resume RESUME]
+                   [--fresh-schedule] [--seed SEED] [--corners]
+                   [--warmup WARMUP]
+
+options:
+  -h, --help            show this help message and exit
+  --sampler SAMPLER
+  --eval [EVAL ...]     suites reported during training (never used for
+                        selection)
+  --val [VAL ...]       validation suites: best.pt = best mean exact accuracy
+                        on these
+  --steps STEPS
+  --batch BATCH
+  --lr LR
+  --workers WORKERS
+  --backbone BACKBONE
+  --eval-every EVAL_EVERY
+  --out OUT
+  --resume RESUME
+  --fresh-schedule      resume weights only; new LR schedule
+  --seed SEED
+  --corners             locator predicts 4 corners (perspective photos)
+  --warmup WARMUP

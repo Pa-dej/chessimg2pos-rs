@@ -189,5 +189,5 @@ cython_debug/
 bench_results/
 
 # web demo (models are release assets, not committed)
-!web/index.html
-web/models/
+!python/web/index.html
+!rust/web/index.html

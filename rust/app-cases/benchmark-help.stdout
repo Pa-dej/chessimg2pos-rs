@@ -1,0 +1,9 @@
+usage: run.py [-h] --suites SUITES [SUITES ...] [--tools TOOLS [TOOLS ...]]
+              [--limit LIMIT] [--out OUT]
+
+options:
+  -h, --help            show this help message and exit
+  --suites SUITES [SUITES ...]
+  --tools TOOLS [TOOLS ...]
+  --limit LIMIT
+  --out OUT

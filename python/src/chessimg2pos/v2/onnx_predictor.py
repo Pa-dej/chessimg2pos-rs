@@ -3,6 +3,8 @@
     pip install chessimg2pos      (onnxruntime, numpy, Pillow; no PyTorch)
     OnnxPredictorV2("board.onnx", "locator.onnx").predict("screenshot.png")
 """
+import os
+
 import numpy as np
 
 from .postprocess import decode, softmax
@@ -19,9 +21,39 @@ class OnnxPredictorV2:
                 "chessimg2pos runs on ONNX Runtime, which is not installed: pip install onnxruntime"
             ) from e
 
+        device = os.environ.get("CHESSIMG2POS_ONNX_DEVICE", "") if not providers else ""
+        if device == "cuda":
+            if hasattr(ort, "preload_dlls"):
+                ort.preload_dlls()
+            providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+        elif device == "cpu":
+            providers = ["CPUExecutionProvider"]
+        elif device:
+            raise ValueError("CHESSIMG2POS_ONNX_DEVICE must be cpu or cuda")
         providers = providers or ort.get_available_providers()
-        self.board = ort.InferenceSession(board_path, providers=providers)
-        self.loc = ort.InferenceSession(locator_path, providers=providers) if locator_path else None
+        options = None
+        threads = os.environ.get("CHESSIMG2POS_ONNX_THREADS")
+        if threads is not None:
+            try:
+                count = int(threads)
+            except ValueError:
+                count = 0
+            if not 1 <= count <= 2_147_483_647:
+                raise ValueError("ONNX thread count must be between 1 and 2147483647")
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = count
+            options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+
+        def open_session(path):
+            session = ort.InferenceSession(path, sess_options=options, providers=providers)
+            if device == "cuda":
+                if "CUDAExecutionProvider" not in session.get_providers():
+                    raise RuntimeError("ONNX Runtime could not initialize CUDA")
+                session.disable_fallback()
+            return session
+
+        self.board = open_session(board_path)
+        self.loc = open_session(locator_path) if locator_path else None
         self.legality = legality
 
     def _loc(self, imgs):

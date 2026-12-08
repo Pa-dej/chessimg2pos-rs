@@ -1,0 +1,4 @@
+usage: chessimg2pos [-h] [--json] [--weights WEIGHTS] [--no-legality]
+                    [--lichess] [--version]
+                    images [images ...]
+chessimg2pos: error: the following arguments are required: images

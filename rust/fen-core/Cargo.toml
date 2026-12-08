@@ -1,0 +1,5 @@
+[package]
+name = "chessimg2pos-fen"
+version = "0.2.1"
+edition = "2024"
+publish = false

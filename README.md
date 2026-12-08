@@ -117,7 +117,7 @@ chessimg2pos --help
 
 ### In the browser
 
-`web/index.html` runs the same ONNX models with onnxruntime-web, entirely on the client, so no image is uploaded. Put `board.onnx` and `locator.onnx` in `web/models/` and serve the folder (`python -m http.server`). Then drop, paste or pick an image.
+`python/web/index.html` runs the same ONNX models with onnxruntime-web, entirely on the client, so no image is uploaded. Put `board.onnx` and `locator.onnx` in `python/web/models/` and serve the folder (`python -m http.server`). Then drop, paste or pick an image.
 
 ---
 
@@ -126,7 +126,7 @@ chessimg2pos --help
 <div align="center">
 
 #### 📷 Input:
-<img src="https://raw.githubusercontent.com/mdicio/chessimg2pos/master/images/chess_image.png" width=240 />
+<img src="https://raw.githubusercontent.com/mdicio/chessimg2pos/master/python/images/chess_image.png" width=240 />
 
 #### 🎯 Predicted FEN:
 `8/8/8/4p1K1/2k1P3/8/8/8`
@@ -147,14 +147,55 @@ chessimg2pos --help
 pip install "chessimg2pos[torch]"
 ```
 
-`tools/train_v2.py` trains the board reader and the locator together from any sample stream: a folder with `manifest.jsonl` or your own Python sampler (see `chessimg2pos/v2/data.py` for the format). `tools/export_onnx.py` exports a checkpoint to ONNX and checks the output against PyTorch. `tools/benchmark/` holds the harness that produced the table above.
+`python/tools/train_v2.py` trains the board reader and the locator together from any sample stream: a folder with `manifest.jsonl` or your own Python sampler (see `python/src/chessimg2pos/v2/data.py` for the format). `python/tools/export_onnx.py` exports a checkpoint to ONNX and checks the output against PyTorch. `python/tools/benchmark/` holds the harness that produced the table above.
+
+## Rust port
+
+The Rust CLI runs the release models with ONNX Runtime. Set `ORT_DYLIB_PATH` to the ONNX Runtime 1.23 shared library before running inference or checking an export.
+
+```bash
+cargo run --manifest-path rust/Cargo.toml --release --bin chessimg2pos -- --weights rust/web/models python/images/chess_image.png
+```
+
+For native CUDA inference, set `CHESSIMG2POS_ONNX_DEVICE=cuda` before starting either the Rust CLI or the Python package. Point `ORT_DYLIB_PATH` at the GPU build of ONNX Runtime for Rust, and install `onnxruntime-gpu` for Python. Make the compatible CUDA and cuDNN libraries available to ONNX Runtime. An explicit CUDA request reports an error if the provider cannot initialize. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
+
+For CPU inference, set `CHESSIMG2POS_ONNX_DEVICE=cpu` and optionally `CHESSIMG2POS_ONNX_THREADS` before loading the models. The benchmark on the Core i5-10400 used six threads per CPU session.
+
+Training and export use LibTorch 2.6. Set `LIBTORCH` to its installation directory and add its `lib` directory to the runtime library search path. To build against an existing PyTorch 2.6 installation, set `LIBTORCH_USE_PYTORCH=1` instead.
+
+```bash
+cargo run --manifest-path rust/Cargo.toml --release --features training --bin chessimg2pos-train -- --sampler manifest:/path/to/dataset --out runs/v2
+cargo run --manifest-path rust/Cargo.toml --release --features export --bin chessimg2pos-export-onnx -- runs/v2/final.zip --out rust/web/models --check python/images
+```
+
+Resume training with `--resume runs/v2/last.zip` to restore the model, optimizer and step. Python `.pt` checkpoints can supply model weights for a fresh schedule or ONNX export.
+Manifest sampling runs in Rust. Legacy sampler factories still run in a Python child process.
+
+Build the browser demo with the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.105. Put `board.onnx` and `locator.onnx` under `rust/web/models/` and serve `rust/web/` over HTTP.
+The demo tries WebGPU on localhost or HTTPS and falls back to CPU WebAssembly if the browser cannot use the GPU. The result shows which backend ran inference.
+For boards rendered with the ArcadeGames chess textures, the demo can read the pieces directly from the matching sprites after locating the board. The sprite atlas is bundled in the browser build.
+
+```bash
+cargo build --locked --manifest-path rust/web/Cargo.toml --release --target wasm32-unknown-unknown
+wasm-bindgen --target web --out-dir rust/web/pkg rust/web/target/wasm32-unknown-unknown/release/chessimg2pos_web.wasm
+```
+
+The demo's **Compare** section shows median CPU latency for the bundled screenshot. To regenerate it, set `ORT_DYLIB_PATH` and install the Python package's ONNX inference dependencies. The Python and native ONNX Runtime builds must use the same source revision.
+
+```bash
+cargo build --locked --manifest-path rust/Cargo.toml --release --no-default-features --features onnx --example compare
+python rust/compare.py --cpu "CPU name" --threads 6
+python rust/compare.py --cpu "CPU name" --gpu "GPU name" --output rust/web/compare-cuda.json
+```
+
+See [the migration map](rust/MAP.md) for verification and remaining compatibility work.
 
 ## 🔁 Upgrading from 0.1.x
 
 0.2.0 replaces the tile-by-tile model with the one above.
 
 - `predict_fen` keeps its signature and now returns standard FEN (`8/8/...`). For the old one-character-per-square format pass `fen_type="expanded"`. The old value `fen_type="standard"` still works with a deprecation warning.
-- `ChessPositionPredictor` and `ChessRecognitionTrainer` were removed. Use `load_predictor` and `tools/train_v2.py`. To keep the old classes, pin `chessimg2pos==0.1.6`.
+- `ChessPositionPredictor` and `ChessRecognitionTrainer` were removed. Use `load_predictor` and `python/tools/train_v2.py`. To keep the old classes, pin `chessimg2pos==0.1.6`.
 - PyTorch is no longer installed by default. Add the `[torch]` extra for training or `.pt` checkpoints.
 
 ## 🙏 Acknowledgements

@@ -1,0 +1,19 @@
+{
+  "cpu": "Intel Core i5-10400",
+  "gpu": null,
+  "threads": 6,
+  "runs": 40,
+  "warmup": 8,
+  "fen": "8/8/8/4p1K1/2k1P3/8/8/8",
+  "onnxRuntime": "1.23.2",
+  "python": {
+    "ms": 134.41,
+    "modelMs": 112.12,
+    "pipelineMs": 21.93
+  },
+  "rust": {
+    "ms": 125.73,
+    "modelMs": 110.16,
+    "pipelineMs": 15.17
+  }
+}
