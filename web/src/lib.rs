@@ -25,16 +25,23 @@ pub fn locator_tensor(rgba: &[u8], width: u32, height: u32) -> Result<Vec<f32>, 
 }
 
 #[wasm_bindgen]
-pub struct ClassifierInput(RgbImage);
+pub struct ClassifierInput {
+    crop: RgbImage,
+    corners: Corners,
+}
 
 #[wasm_bindgen]
 impl ClassifierInput {
     pub fn tensor(&self) -> Vec<f32> {
-        preprocess::to_array(&self.0)
+        preprocess::to_array(&self.crop)
     }
 
     pub fn arcade_placement(&self) -> Option<String> {
-        arcade::placement(&self.0)
+        arcade::placement(&self.crop)
+    }
+
+    pub fn board_corners(&self) -> Vec<f64> {
+        self.corners.into_iter().flatten().collect()
     }
 }
 
@@ -46,8 +53,9 @@ pub fn classifier_input(
     quad: &[f64],
 ) -> Result<ClassifierInput, JsError> {
     let image = rgb(rgba, width, height)?;
-    let crop = preprocess::board_input(&image, corners(quad)?).map_err(JsError::new)?;
-    Ok(ClassifierInput(crop))
+    let corners = preprocess::refine_board_grid(&image, corners(quad)?);
+    let crop = preprocess::board_input(&image, corners).map_err(JsError::new)?;
+    Ok(ClassifierInput { crop, corners })
 }
 
 #[wasm_bindgen]

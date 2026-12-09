@@ -4,7 +4,8 @@ import init, {
 } from "./pkg/chessimg2pos_web.js";
 
 const get = id => document.getElementById(id);
-const modelBase = new URLSearchParams(location.search).get("models") || "models/";
+const modelBase = new URL(new URLSearchParams(location.search).get("models") || "./models/", import.meta.url);
+if (!modelBase.pathname.endsWith("/")) modelBase.pathname += "/";
 const pieces = {k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn"};
 const pieceNames = {k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn"};
 const cpuEngine = globalThis.ort;
@@ -18,7 +19,7 @@ async function openBackend(engine, provider, label) {
   engine.env.wasm.wasmPaths = vendorUrl;
   engine.env.wasm.numThreads = globalThis.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   const sessions = await Promise.allSettled(["board", "locator"].map(model =>
-    engine.InferenceSession.create(modelBase + model + ".onnx", {executionProviders: [provider]})
+    engine.InferenceSession.create(new URL(`${model}.onnx`, modelBase).href, {executionProviders: [provider]})
   ));
   const failure = sessions.find(result => result.status === "rejected");
   if (failure) {
@@ -90,9 +91,10 @@ async function recognize(backend, image) {
   const context = canvas.getContext("2d", {alpha: false, willReadFrequently: true});
   context.drawImage(image, 0, 0);
   const rough = await locateOnce(backend, context, [0, 0, width, height]);
-  const quad = await locateOnce(backend, context, refine_region(width, height, rough));
+  const located = await locateOnce(backend, context, refine_region(width, height, rough));
   const pixels = pixelBytes(context.getImageData(0, 0, width, height));
-  const board = classifier_input(pixels, width, height, quad);
+  const board = classifier_input(pixels, width, height, located);
+  const quad = board.board_corners();
   let input;
   try {
     const fen = board.arcade_placement();
@@ -189,14 +191,16 @@ function show() {
   const corrections = changes ? ` · square corrections: ${changes}` : "";
   const confidence = prediction.confidence === undefined ? "" : ` · confidence ${(100 * prediction.confidence).toFixed(1)}%`;
   get("meta").textContent = `${bottom} at the bottom${confidence} · ${ms.toFixed(0)} ms · ${backend}${corrections}`;
-  renderBoard(expand_fen(prediction.fen).replaceAll("/", ""));
+  const placement = prediction.fen_as_drawn ?? prediction.fen;
+  renderBoard(expand_fen(placement).replaceAll("/", ""), prediction.orientation);
   drawImage(image, prediction.board_corners);
   get("out").hidden = false;
   get("position-empty").hidden = true;
   get("status").textContent = "Position recognized";
 }
 
-function renderBoard(placement = "1".repeat(64)) {
+function renderBoard(placement = "1".repeat(64), orientation = "white") {
+  const blackAtBottom = orientation === "black";
   const cells = [...placement].map((piece, index) => {
     const cell = document.createElement("div");
     const rank = Math.floor(index / 8);
@@ -209,15 +213,17 @@ function renderBoard(placement = "1".repeat(64)) {
       label.textContent = text;
       cell.appendChild(label);
     };
-    if (file === 0) addCoordinate("rank", 8 - rank);
-    if (rank === 7) addCoordinate("file", "abcdefgh"[file]);
+    const squareRank = blackAtBottom ? rank + 1 : 8 - rank;
+    const squareFile = "abcdefgh"[blackAtBottom ? 7 - file : file];
+    if (file === 0) addCoordinate("rank", squareRank);
+    if (rank === 7) addCoordinate("file", squareFile);
     if (piece === "1") return cell;
     const type = piece.toLowerCase();
     const white = piece === piece.toUpperCase();
     const wrap = document.createElement("span");
     wrap.className = "piece-wrap";
     wrap.role = "img";
-    wrap.ariaLabel = `${"abcdefgh"[file]}${8 - rank} · ${white ? "White" : "Black"} · ${pieceNames[type]}`;
+    wrap.ariaLabel = `${squareFile}${squareRank} · ${white ? "White" : "Black"} · ${pieceNames[type]}`;
     const icon = document.createElement("span");
     icon.className = white ? "piece white" : "piece";
     icon.style.setProperty("--piece", 'url("pieces/chess-' + pieces[type] + '.svg")');

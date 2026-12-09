@@ -3,6 +3,7 @@ squares, apply the legality step, return standard FEN from White's view."""
 import numpy as np
 import torch
 
+from .grid import refine_board_grid
 from .model import BoardNet, LocatorNet
 from .postprocess import decode
 from .predictor_common import as_corners
@@ -56,7 +57,10 @@ class PredictorV2:
         image, then refined on a crop around the first guess."""
         crops, offs = zip(*(refine_crop(i, corners_to_box(c)) for i, c in zip(imgs, self._loc(imgs))))
         refined = self._loc(list(crops))
-        return [[[x + ox, y + oy] for x, y in c] for c, (ox, oy) in zip(refined, offs)]
+        return [
+            refine_board_grid(img, [[x + ox, y + oy] for x, y in corners])
+            for img, corners, (ox, oy) in zip(imgs, refined, offs)
+        ]
 
     @torch.no_grad()
     def predict_batch(self, images, boxes=None):

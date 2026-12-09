@@ -1,5 +1,9 @@
 //! Prepare RGB images for the board and locator models.
 
+mod grid;
+
+pub use grid::refine_board_grid;
+
 use std::{f64::consts::PI, path::Path};
 
 use image::{ImageDecoder, ImageReader, Rgb, RgbImage, imageops};

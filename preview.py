@@ -3,7 +3,6 @@
 import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
-import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -13,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 from PIL import Image
 
 from compare import (
-    WEB, TimedPredictor, native_command, onnxruntime, parse_native_row, summarize,
+    WEB, TimedPredictor, native_command, native_environment, onnxruntime, parse_native_row, summarize,
 )
 
 RUNS = 3
@@ -39,7 +38,7 @@ def measure_rust(image, device):
         raise RuntimeError("Build the Rust compare example first")
     completed = subprocess.run(
         command, input="\n" * (WARMUP + RUNS), capture_output=True, text=True,
-        env={**os.environ, "CHESSIMG2POS_ONNX_DEVICE": device},
+        env=native_environment(device),
         timeout=90, check=True,
     )
     lines = completed.stdout.splitlines()[1 + WARMUP:]

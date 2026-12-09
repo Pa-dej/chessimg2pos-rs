@@ -96,7 +96,9 @@ cargo build --locked --manifest-path web/Cargo.toml --release --target wasm32-un
 wasm-bindgen --target web --out-dir web/pkg web/target/wasm32-unknown-unknown/release/chessimg2pos_web.wasm
 ```
 
-Download the [ONNX model archive](https://github.com/mdicio/chessimg2pos/releases/download/v0.2.0/chessimg2pos-v2-onnx.zip). Extract `board.onnx` and `locator.onnx` directly into `web/models/`.
+Download [board.onnx](https://github.com/Pa-dej/chessimg2pos-rs/releases/download/models-v2-duolingo/board.onnx) and [locator.onnx](https://github.com/Pa-dej/chessimg2pos-rs/releases/download/models-v2-duolingo/locator.onnx) into `web/models/`. The expected SHA-256 digests are in [web/models/SHA256SUMS](web/models/SHA256SUMS).
+
+The [original ONNX release archive](https://github.com/mdicio/chessimg2pos/releases/download/v0.2.0/chessimg2pos-v2-onnx.zip) supplies the base weights for training.
 
 Start a local HTTP server. With Node.js and npm installed, you can use [http-server](https://github.com/http-party/http-server).
 
@@ -106,25 +108,55 @@ npx --yes http-server@14.1.1 web -a 127.0.0.1 -p 8000 -c-1
 
 Keep the server running and open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Click **Try example** to check that the board appears and the FEN starts with `8/8/8/4p1K1/2k1P3/8/8/8`. You can also choose, drop or paste your own screenshot. The result shows whether recognition ran on WebGPU or CPU WebAssembly.
 
+The preview shows the board in the same orientation as the input image. The exported FEN always uses the standard White-view square order.
+
+On flat dark screenshots, the recognizer uses the visible checkerboard lines to refine the model's crop. This also helps when the edge of a rank is clipped by the screenshot.
+
+### Duolingo chess pieces
+
+The original release weights can confuse Duolingo pieces, especially on small screenshots. To adapt the model, use a folder containing the 12 transparent PNGs named `white-king.png`, `black-rook.png`, and so on. The script trains a square classifier on rendered positions at several resolutions. Training includes dark palettes, move markers, changes in piece contrast, and the skew and lighting variation of photos. The exported ONNX uses the adapted classifier when the board matches the Duolingo style and the original classifier for other styles.
+
+On recognized dark Duolingo boards, the model also checks piece colors against their brightness when it finds two clearly separated groups of figures.
+
+```powershell
+python -m pip install numpy Pillow requests torch onnx onnxruntime
+python finetune_duolingo.py "C:\path\to\sprites" --base "C:\path\to\original\board.onnx" --output web/models/board.onnx
+```
+
+Keep the original `locator.onnx` next to the base model for validation and in `web/models/` for the demo. The browser, Python and Rust can all load the adapted weights from `web/models/`. Reload the browser after replacing the model. For GPU training and validation, use CUDA builds of PyTorch and ONNX Runtime and pass `--cuda`.
+
 ## Compare Python and Rust
 
-To enable the timing chart, stop the static server and start the local comparison server on the same port. Use Python 3.10 or later in a virtual environment. For CPU comparison, install the following dependencies and set `ORT_DYLIB_PATH` to the absolute path of the matching ONNX Runtime 1.23.2 shared library.
+To enable the timing chart, stop the static server and start the local comparison server on the same port. Use Python 3.10 or later in a virtual environment. For CPU comparison, install the following dependencies.
 
 ```bash
 python -m pip install numpy Pillow requests onnxruntime==1.23.2
 cargo build --locked --release --no-default-features --features onnx --example compare
 ```
 
-On Windows PowerShell, for example:
+On Windows, the comparison uses the DLL from the active Python environment by default. To override it on Windows or to select the shared library on another platform, set `ORT_DYLIB_PATH` to the absolute path of the matching ONNX Runtime 1.23.2 library.
 
-```powershell
-$env:ORT_DYLIB_PATH = "C:/path/to/onnxruntime.dll"
-python preview.py
-```
+For GPU comparison on Windows, install `"onnxruntime-gpu[cuda,cudnn]==1.23.2"` in place of `onnxruntime`. These extras supply the CUDA and cuDNN libraries to the Python environment. If you use an existing CUDA installation, make its libraries available to both runtimes. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
 
-For GPU comparison, use `onnxruntime-gpu==1.23.2` in place of `onnxruntime`, point `ORT_DYLIB_PATH` to the CUDA build of the shared library, and make CUDA and cuDNN available to both runtimes. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
+Run `python preview.py` from the virtual environment.
 
 Reload [http://127.0.0.1:8000/](http://127.0.0.1:8000/) and select an image. Choose **CPU**, **GPU**, or **Both** to run Python and Rust on the selected hardware. The chart shows the median of three runs after one warm-up per mode, from decoding the image through generating FEN. GPU rows show **Unavailable** on a CPU-only setup. If port 8000 is occupied, pass `--port 8001` to `preview.py` and open the URL it prints.
+
+### Troubleshoot Windows benchmarks
+
+Check the terminal running `preview.py` when a row shows **Unavailable**.
+
+- If Rust reports an older ONNX Runtime such as 1.17.1, point `ORT_DYLIB_PATH` at the absolute path to the compatible DLL.
+- If the CUDA provider fails with `LoadLibrary` error 126, check that the preview process can find CUDA 12 and cuDNN 9. When those libraries are installed separately, prepend their directories to `PATH` in the same PowerShell session that starts the preview.
+
+```powershell
+# Replace these paths with the directories on your machine.
+$env:ORT_DYLIB_PATH = "C:\path\to\onnxruntime-gpu\lib\onnxruntime.dll"
+$env:PATH = "C:\path\to\cuda\bin;C:\path\to\cudnn\bin;$env:PATH"
+python preview.py --port 8001
+```
+
+### Regenerate the bundled benchmark reports
 
 The benchmark below regenerates the JSON reports for the bundled screenshot. The Python and native ONNX Runtime builds must use the same source revision.
 

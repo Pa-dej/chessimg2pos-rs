@@ -75,6 +75,21 @@ def native_command(image, threads):
     return [ROOT / "target" / "release" / "examples" / executable, MODELS, image, str(threads)]
 
 
+def native_environment(device):
+    env = {**os.environ, "CHESSIMG2POS_ONNX_DEVICE": device}
+    if os.name == "nt":
+        package = Path(onnxruntime.__file__).resolve().parent
+        bundled = package / "capi" / "onnxruntime.dll"
+        if not env.get("ORT_DYLIB_PATH") and bundled.is_file():
+            env["ORT_DYLIB_PATH"] = str(bundled)
+        if device == "cuda":
+            # Python's preloaded DLLs are not inherited by the Rust subprocess.
+            cuda_dirs = sorted((package.parent / "nvidia").glob("*/bin"))
+            if cuda_dirs:
+                env["PATH"] = os.pathsep.join([*map(str, cuda_dirs), env.get("PATH", "")])
+    return env
+
+
 def summarize(rows):
     return {
         "ms": round(median(total for total, _, _ in rows), 2),
@@ -101,7 +116,7 @@ def main():
     with subprocess.Popen(
         native_command(IMAGE, args.threads),
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
-        env={**os.environ, "CHESSIMG2POS_ONNX_DEVICE": "cuda" if args.gpu else "cpu"},
+        env=native_environment("cuda" if args.gpu else "cpu"),
     ) as native:
         native_info = native.stdout.readline()
         python_info = onnxruntime.get_build_info()

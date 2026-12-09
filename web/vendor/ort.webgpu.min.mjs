@@ -2640,4 +2640,3 @@ ${s}`,u=r.createShaderModule({code:a,label:t.name});X("verbose",()=>`[WebGPU] ${
  * limitations under the License.
  * =============================================================================
  */
-//# sourceMappingURL=ort.webgpu.min.mjs.map

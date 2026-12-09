@@ -155,7 +155,10 @@ fn locate(
     Ok(refined
         .into_iter()
         .zip(offsets)
-        .map(|(quad, [ox, oy])| quad.map(|[x, y]| [x + ox, y + oy]))
+        .zip(images)
+        .map(|((quad, [ox, oy]), image)| {
+            preprocess::refine_board_grid(image, quad.map(|[x, y]| [x + ox, y + oy]))
+        })
         .collect())
 }
 

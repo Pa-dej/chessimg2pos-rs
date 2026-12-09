@@ -7,6 +7,7 @@ import os
 
 import numpy as np
 
+from .grid import refine_board_grid
 from .postprocess import decode, softmax
 from .predictor_common import as_corners
 from .preprocess import board_input, box_to_corners, corners_to_box, letterbox, load, refine_crop, to_array
@@ -64,7 +65,10 @@ class OnnxPredictorV2:
     def locate(self, imgs):
         crops, offs = zip(*(refine_crop(i, corners_to_box(c)) for i, c in zip(imgs, self._loc(imgs))))
         refined = self._loc(list(crops))
-        return [[[x + ox, y + oy] for x, y in c] for c, (ox, oy) in zip(refined, offs)]
+        return [
+            refine_board_grid(img, [[x + ox, y + oy] for x, y in corners])
+            for img, corners, (ox, oy) in zip(imgs, refined, offs)
+        ]
 
     def predict_batch(self, images, boxes=None):
         imgs = [load(i) for i in images]

@@ -1,2 +1,4 @@
-/models/
+!/models/
+/models/*
+!/models/SHA256SUMS
 /pkg/
