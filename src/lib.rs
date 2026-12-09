@@ -2,7 +2,7 @@
 
 #[cfg(feature = "export")]
 pub mod export_graph;
-pub use chessimg2pos_rs as fen;
+pub mod fen;
 #[cfg(feature = "training")]
 pub mod legacy_checkpoint;
 #[cfg(feature = "onnx")]

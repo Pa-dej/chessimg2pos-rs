@@ -1,7 +1,5 @@
 //! Convert chess piece placements between FEN and model classes.
 
-#![forbid(unsafe_code)]
-
 pub const CLASSES: &[u8; 13] = b"1KQRBNPkqrbnp";
 
 /// Replace FEN digits 2 through 8 with empty squares.

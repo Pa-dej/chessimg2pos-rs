@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use chessimg2pos_rs as fen;
+use chessimg2pos::fen;
 use serde_json::Value;
 
 fn placement(value: &Value) -> Result<&str, String> {
