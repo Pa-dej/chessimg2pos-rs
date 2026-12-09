@@ -8,7 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-chessimg2pos = { path = "..", default-features = false, features = ["preprocess", "serialization"] }
+chessimg2pos = { package = "rchessimg2pos", path = "..", default-features = false, features = ["preprocess", "serialization"] }
 image = { version = "0.25", default-features = false }
 serde_json = "1"
 wasm-bindgen = "=0.2.105"

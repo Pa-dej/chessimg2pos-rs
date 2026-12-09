@@ -6,7 +6,7 @@ use chessimg2pos::weights;
 use clap::Parser;
 
 #[derive(Parser)]
-#[command(version, about = "Chess image to FEN")]
+#[command(name = "chessimg2pos", version, about = "Chess image to FEN")]
 struct Args {
     #[arg(value_name = "IMAGE", required = true)]
     images: Vec<PathBuf>,

@@ -65,6 +65,10 @@ How the suites were made, so you can judge the numbers:
 
 The Rust CLI runs the release models with ONNX Runtime. Set `ORT_DYLIB_PATH` to the ONNX Runtime 1.23 shared library before running inference or checking an export.
 
+Install the `chessimg2pos` command from crates.io with `cargo install rchessimg2pos --locked`.
+
+To run it from this checkout:
+
 ```bash
 cargo run --release --bin chessimg2pos -- --weights web/models images/chess_image.png
 ```

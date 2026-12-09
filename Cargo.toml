@@ -1,5 +1,5 @@
 [package]
-name = "chessimg2pos"
+name = "rchessimg2pos"
 version = "0.2.3"
 edition = "2024"
 description = "Chess image to FEN: recognize chessboard positions from screenshots, diagrams and photos with ONNX Runtime"
@@ -8,6 +8,9 @@ repository = "https://github.com/Pa-dej/chessimg2pos-rs"
 keywords = ["chess", "fen", "chessboard", "onnx", "computer-vision"]
 categories = ["computer-vision", "multimedia::images", "command-line-utilities"]
 include = ["/src", "/examples", "/Cargo.toml", "/README.md", "/LICENCE"]
+
+[lib]
+name = "chessimg2pos"
 
 [features]
 default = ["cli"]

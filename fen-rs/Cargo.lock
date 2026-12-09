@@ -3,10 +3,6 @@
 version = 4
 
 [[package]]
-name = "chessimg2pos"
-version = "0.2.3"
-
-[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -16,8 +12,8 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 name = "fen-rs"
 version = "0.1.0"
 dependencies = [
- "chessimg2pos",
  "pyo3",
+ "rchessimg2pos",
  "serde",
  "serde_json",
 ]
@@ -154,6 +150,10 @@ checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
 ]
+
+[[package]]
+name = "rchessimg2pos"
+version = "0.2.3"
 
 [[package]]
 name = "serde"

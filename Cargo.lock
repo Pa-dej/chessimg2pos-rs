@@ -315,25 +315,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
-name = "chessimg2pos"
-version = "0.2.3"
-dependencies = [
- "candle-core",
- "clap",
- "image",
- "ort",
- "prost",
- "rand_mt",
- "serde",
- "serde_json",
- "sha2",
- "tch",
- "tempfile",
- "ureq",
- "zip 4.6.1",
-]
-
-[[package]]
 name = "cipher"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1687,6 +1668,25 @@ checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
 dependencies = [
  "crossbeam-deque",
  "crossbeam-utils",
+]
+
+[[package]]
+name = "rchessimg2pos"
+version = "0.2.3"
+dependencies = [
+ "candle-core",
+ "clap",
+ "image",
+ "ort",
+ "prost",
+ "rand_mt",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tch",
+ "tempfile",
+ "ureq",
+ "zip 4.6.1",
 ]
 
 [[package]]
