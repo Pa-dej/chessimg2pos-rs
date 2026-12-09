@@ -1,5 +1,5 @@
 [package]
-name = "chessimg2pos-fen"
+name = "chessimg2pos-rs"
 version = "0.2.1"
 edition = "2024"
 description = "FEN placement helpers (expand, compress, flip, index conversion) for chess board recognition"

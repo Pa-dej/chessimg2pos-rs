@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "chessimg2pos-fen"
+name = "chessimg2pos-rs"
 version = "0.2.1"
 
 [[package]]
@@ -16,7 +16,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 name = "fen-rs"
 version = "0.1.0"
 dependencies = [
- "chessimg2pos-fen",
+ "chessimg2pos-rs",
  "pyo3",
  "serde",
  "serde_json",
