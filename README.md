@@ -1,29 +1,10 @@
-# chessimg2pos — Chess Image to FEN in Python
+# chessimg2pos — Chess Image to FEN in Rust
 
-[![PyPI version](https://img.shields.io/pypi/v/chessimg2pos.svg)](https://pypi.org/project/chessimg2pos/)
-[![Python versions](https://img.shields.io/pypi/pyversions/chessimg2pos.svg)](https://pypi.org/project/chessimg2pos/)
-[![Downloads](https://static.pepy.tech/badge/chessimg2pos)](https://pepy.tech/project/chessimg2pos)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mdicio/chessimg2pos/blob/master/LICENCE)
-[![GitHub stars](https://img.shields.io/github/stars/mdicio/chessimg2pos?style=social)](https://github.com/mdicio/chessimg2pos)
 
-**Convert a chessboard image, screenshot or photo into a FEN string with one line of Python.**
+Convert a chessboard screenshot, diagram or photo into a FEN position with the Rust CLI or the browser demo. The browser runs recognition locally with Rust WebAssembly and ONNX Runtime Web. The Python implementation in `python/` serves as the reference for comparison.
 
-`chessimg2pos` recognises chess positions. Give it a chess.com or lichess screenshot, a puzzle or book diagram, a whole screen with a board somewhere in it, or a phone photo of a screen or printed page. It returns the position as [FEN](https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation), ready for Lichess, Stockfish or `python-chess`. The model downloads automatically on first use and runs on the CPU with ONNX Runtime, so PyTorch is not needed.
-
-```bash
-pip install chessimg2pos
-```
-
-```python
-from chessimg2pos import predict_fen
-print(predict_fen("screenshot.png"))   # 8/8/8/4p1K1/2k1P3/8/8/8
-```
-
-```bash
-chessimg2pos screenshot.png            # same, from the command line
-```
-
-**Use cases:** analyse a position from a screenshot, digitise chess book diagrams, build chess bots and Discord/Telegram bots, or turn puzzle collections into FEN/PGN datasets.
+[Run the web demo](#run-the-web-demo) · [Compare Python and Rust](#compare-python-and-rust)
 
 ### Features
 
@@ -32,14 +13,14 @@ chessimg2pos screenshot.png            # same, from the command line
 - 🔄 **Orientation**: detects when Black is at the bottom and still returns standard FEN
 - ♟️ **Legality step**: fixes impossible results (two white kings, pawns on the back rank), but only on squares the model was unsure about
 - 🎯 **Confidence** per board and the board's location in the image
-- ⚡ About 90 ms per image on a CPU; no PyTorch needed for inference
+- ⚡ ONNX Runtime inference on CPU or CUDA
 - 🌐 **Browser demo** that runs fully client-side
 
 ---
 
 ## 🎯 Accuracy
 
-Exact-board accuracy is the share of images where all 64 squares are right. The positions in every suite were held out of training.
+The table reports the original model evaluation. Exact-board accuracy is the share of images where all 64 squares are right. The positions in every suite were held out of training.
 
 | suite | images | **chessimg2pos** | [tsoj/Chess_diagram_to_FEN](https://github.com/tsoj/Chess_diagram_to_FEN) | fenshot | chessimg2pos 0.1.x |
 |---|---:|---:|---:|---:|---:|
@@ -56,68 +37,7 @@ How the suites were made, so you can judge the numbers:
 - The lichess, mixed-style, screenshot, book and photo suites are rendered by our own data pipeline. The model was trained on the same pipeline, using different positions. Other tools never saw these exact styles.
 - The photo suite is simulated: perspective, lighting, moiré, blur and noise over flat 2D boards. Photos of physical 3D sets are not supported yet.
 - A board counts as correct if it matches the truth from either side. The model also detects when Black is at the bottom: 86–100% of the time, depending on the suite (book diagrams are hardest).
-- Speed: about 30 ms per image on a GPU (PyTorch) and about 90 ms on a CPU (ONNX Runtime).
 - "chessimg2pos 0.1.x" is the old tile-by-tile model, replaced in 0.2.0.
-
----
-
-## 🧪 Usage
-
-### Python
-
-```python
-from chessimg2pos import predict_fen
-
-predict_fen("screenshot.png")                       # '8/8/8/4p1K1/2k1P3/8/8/8'
-predict_fen("screenshot.png", fen_type="expanded")  # '11111111/11111111/11111111/1111p1K1/...'
-
-r = predict_fen("photo.jpg", output_type="full")
-r["fen"]                     # 1Bk5/8/8/P4K2/3R4/n1P3r1/8/3Q4  (from White's view)
-r["orientation"]             # "black": Black is at the bottom of the image
-r["fen_as_drawn"]            # the placement as it appears in the image
-r["confidence"]              # probability of the least certain square
-r["board_corners"]           # where the board was found (TL, TR, BR, BL in pixels)
-r["legality_changes"]        # squares changed by the legality step
-```
-
-`predict_fen` accepts a file path or a PIL image. Phone photos are turned upright from their EXIF orientation. The model loads once and is reused, so later calls are fast.
-
-The image gives only the piece placement. Side to move, castling rights and en passant are not in the picture, so add them yourself if needed:
-
-```python
-import chess
-from chessimg2pos import predict_fen
-
-fen = predict_fen("screenshot.png")
-print(f"https://lichess.org/analysis/{fen}")
-board = chess.Board(fen + " w - - 0 1")
-```
-
-For many images, or to control the weights, use a predictor directly:
-
-```python
-from chessimg2pos import load_predictor
-
-pred = load_predictor()                              # release weights, downloaded once
-results = pred.predict_batch(["a.png", "b.png", "c.png"])
-```
-
-`load_predictor()` downloads the release weights (about 170 MB, once) to `~/.cache/chessimg2pos/`, or uses `$CHESSIMG2POS_V2_WEIGHTS` if set. `load_predictor("dir/")` uses a folder containing `board.onnx` and `locator.onnx`. `load_predictor("model.pt")` uses a training checkpoint with PyTorch (`pip install "chessimg2pos[torch]"`). `predict_fen(..., weights=...)` takes the same values.
-
-Checkpoints are loaded with PyTorch's weights-only loader (`torch>=2.6`), which refuses files that carry code. Model files are still input to complex parsers, so only use weights from sources you trust. The release download is checked against a pinned SHA-256. See [SECURITY.md](https://github.com/mdicio/chessimg2pos/blob/master/SECURITY.md) to report a vulnerability.
-
-### Command line
-
-```bash
-chessimg2pos screenshot.png                # prints the FEN
-chessimg2pos *.png --lichess               # FEN + lichess analysis link per file
-chessimg2pos photo.jpg --json              # orientation, confidence, board corners, ...
-chessimg2pos --help
-```
-
-### In the browser
-
-`python/web/index.html` runs the same ONNX models with onnxruntime-web, entirely on the client, so no image is uploaded. Put `board.onnx` and `locator.onnx` in `python/web/models/` and serve the folder (`python -m http.server`). Then drop, paste or pick an image.
 
 ---
 
@@ -141,15 +61,7 @@ chessimg2pos --help
 2. **Board reader** (ConvNeXt-tiny + transformer): the board is cropped, or perspective-corrected for photos, to 256×256. The backbone's 8×8 feature map puts one cell on each square. A transformer then lets every square see the whole board (piece set, colours, which side is at the bottom) before classifying it into 13 classes, and predicts the orientation.
 3. **Legality step**: at most one king per side, no pawns on the back ranks, at most 8 pawns and 16 pieces per side. Squares predicted with probability ≥ 0.97 are never changed, so unusual but genuine diagrams survive. A missing king is never invented.
 
-## 🔧 Training
-
-```bash
-pip install "chessimg2pos[torch]"
-```
-
-`python/tools/train_v2.py` trains the board reader and the locator together from any sample stream: a folder with `manifest.jsonl` or your own Python sampler (see `python/src/chessimg2pos/v2/data.py` for the format). `python/tools/export_onnx.py` exports a checkpoint to ONNX and checks the output against PyTorch. `python/tools/benchmark/` holds the harness that produced the table above.
-
-## Rust port
+## Rust CLI
 
 The Rust CLI runs the release models with ONNX Runtime. Set `ORT_DYLIB_PATH` to the ONNX Runtime 1.23 shared library before running inference or checking an export.
 
@@ -157,9 +69,11 @@ The Rust CLI runs the release models with ONNX Runtime. Set `ORT_DYLIB_PATH` to 
 cargo run --manifest-path rust/Cargo.toml --release --bin chessimg2pos -- --weights rust/web/models python/images/chess_image.png
 ```
 
-For native CUDA inference, set `CHESSIMG2POS_ONNX_DEVICE=cuda` before starting either the Rust CLI or the Python package. Point `ORT_DYLIB_PATH` at the GPU build of ONNX Runtime for Rust, and install `onnxruntime-gpu` for Python. Make the compatible CUDA and cuDNN libraries available to ONNX Runtime. An explicit CUDA request reports an error if the provider cannot initialize. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
+For native CUDA inference, set `CHESSIMG2POS_ONNX_DEVICE=cuda` before starting the Rust CLI. Point `ORT_DYLIB_PATH` at the GPU build of ONNX Runtime. Make the compatible CUDA and cuDNN libraries available to ONNX Runtime. An explicit CUDA request reports an error if the provider cannot initialize. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
 
 For CPU inference, set `CHESSIMG2POS_ONNX_DEVICE=cpu` and optionally `CHESSIMG2POS_ONNX_THREADS` before loading the models. The benchmark on the Core i5-10400 used six threads per CPU session.
+
+## Rust training and export
 
 Training and export use LibTorch 2.6. Set `LIBTORCH` to its installation directory and add its `lib` directory to the runtime library search path. To build against an existing PyTorch 2.6 installation, set `LIBTORCH_USE_PYTORCH=1` instead.
 
@@ -171,32 +85,55 @@ cargo run --manifest-path rust/Cargo.toml --release --features export --bin ches
 Resume training with `--resume runs/v2/last.zip` to restore the model, optimizer and step. Python `.pt` checkpoints can supply model weights for a fresh schedule or ONNX export.
 Manifest sampling runs in Rust. Legacy sampler factories still run in a Python child process.
 
-Build the browser demo with the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.105. Put `board.onnx` and `locator.onnx` under `rust/web/models/` and serve `rust/web/` over HTTP.
-The demo tries WebGPU on localhost or HTTPS and falls back to CPU WebAssembly if the browser cannot use the GPU. The result shows which backend ran inference.
-For boards rendered with the ArcadeGames chess textures, the demo can read the pieces directly from the matching sprites after locating the board. The sprite atlas is bundled in the browser build.
+## Run the web demo
+
+Run the following commands from the repository root with Rust and Cargo installed. If `wasm-bindgen --version` already reports `0.2.105`, skip the installation command.
 
 ```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.105 --locked
 cargo build --locked --manifest-path rust/web/Cargo.toml --release --target wasm32-unknown-unknown
 wasm-bindgen --target web --out-dir rust/web/pkg rust/web/target/wasm32-unknown-unknown/release/chessimg2pos_web.wasm
 ```
 
-The demo's **Compare** section shows median CPU latency for the bundled screenshot. To regenerate it, set `ORT_DYLIB_PATH` and install the Python package's ONNX inference dependencies. The Python and native ONNX Runtime builds must use the same source revision.
+Download the [ONNX model archive](https://github.com/mdicio/chessimg2pos/releases/download/v0.2.0/chessimg2pos-v2-onnx.zip). Extract `board.onnx` and `locator.onnx` directly into `rust/web/models/`.
+
+Start a local HTTP server. With Node.js and npm installed, you can use [http-server](https://github.com/http-party/http-server).
 
 ```bash
+npx --yes http-server@14.1.1 rust/web -a 127.0.0.1 -p 8000 -c-1
+```
+
+Keep the server running and open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Click **Try example** to check that the board appears and the FEN starts with `8/8/8/4p1K1/2k1P3/8/8/8`. You can also choose, drop or paste your own screenshot. The result shows whether recognition ran on WebGPU or CPU WebAssembly.
+
+## Compare Python and Rust
+
+To enable the timing chart, stop the static server and start the local comparison server on the same port. Use Python 3.10 or later in a virtual environment. For CPU comparison, install the following dependencies and set `ORT_DYLIB_PATH` to the absolute path of the matching ONNX Runtime 1.23.2 shared library.
+
+```bash
+python -m pip install numpy Pillow requests onnxruntime==1.23.2
 cargo build --locked --manifest-path rust/Cargo.toml --release --no-default-features --features onnx --example compare
+```
+
+On Windows PowerShell, for example:
+
+```powershell
+$env:ORT_DYLIB_PATH = "C:/path/to/onnxruntime.dll"
+python rust/preview.py
+```
+
+For GPU comparison, use `onnxruntime-gpu==1.23.2` in place of `onnxruntime`, point `ORT_DYLIB_PATH` to the CUDA build of the shared library, and make CUDA and cuDNN available to both runtimes. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
+
+Reload [http://127.0.0.1:8000/](http://127.0.0.1:8000/) and select an image. Choose **CPU**, **GPU**, or **Both** to run Python and Rust on the selected hardware. The chart shows the median of three runs after one warm-up per mode, from decoding the image through generating FEN. GPU rows show **Unavailable** on a CPU-only setup. If port 8000 is occupied, pass `--port 8001` to `rust/preview.py` and open the URL it prints.
+
+The benchmark below regenerates the JSON reports for the bundled screenshot. The Python and native ONNX Runtime builds must use the same source revision.
+
+```bash
 python rust/compare.py --cpu "CPU name" --threads 6
 python rust/compare.py --cpu "CPU name" --gpu "GPU name" --output rust/web/compare-cuda.json
 ```
 
-See [the migration map](rust/MAP.md) for verification and remaining compatibility work.
-
-## 🔁 Upgrading from 0.1.x
-
-0.2.0 replaces the tile-by-tile model with the one above.
-
-- `predict_fen` keeps its signature and now returns standard FEN (`8/8/...`). For the old one-character-per-square format pass `fen_type="expanded"`. The old value `fen_type="standard"` still works with a deprecation warning.
-- `ChessPositionPredictor` and `ChessRecognitionTrainer` were removed. Use `load_predictor` and `python/tools/train_v2.py`. To keep the old classes, pin `chessimg2pos==0.1.6`.
-- PyTorch is no longer installed by default. Add the `[torch]` extra for training or `.pt` checkpoints.
+See the [migration map](rust/MAP.md) for verification and remaining compatibility work.
 
 ## 🙏 Acknowledgements
 

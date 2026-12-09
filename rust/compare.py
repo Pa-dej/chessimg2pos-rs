@@ -48,10 +48,10 @@ class TimedPredictor(OnnxPredictorV2):
         self.loc = TimedSession(MODELS / "locator.onnx", threads, providers)
         self.legality = True
 
-    def measure(self):
+    def measure(self, image=IMAGE):
         self.board.elapsed = self.loc.elapsed = 0.0
         start = perf_counter()
-        result = self.predict(str(IMAGE))
+        result = self.predict(str(image))
         elapsed = perf_counter() - start
         return elapsed * 1_000, (self.board.elapsed + self.loc.elapsed) * 1_000, result["fen"]
 
@@ -62,8 +62,17 @@ def measure_native(process):
     row = process.stdout.readline()
     if not row:
         raise SystemExit("The native benchmark stopped before returning a measurement")
+    return parse_native_row(row)
+
+
+def parse_native_row(row):
     total, model, fen = row.rstrip("\n").split("\t")
     return float(total), float(model), fen
+
+
+def native_command(image, threads):
+    executable = "compare.exe" if os.name == "nt" else "compare"
+    return [ROOT / "target" / "release" / "examples" / executable, MODELS, image, str(threads)]
 
 
 def summarize(rows):
@@ -84,14 +93,13 @@ def main():
     args = parser.parse_args()
     if args.threads < 1 or args.runs < 1:
         parser.error("--threads and --runs must be positive")
-    executable = "compare.exe" if os.name == "nt" else "compare"
     providers = ["CPUExecutionProvider"]
     if args.gpu:
         onnxruntime.preload_dlls()
         providers.insert(0, "CUDAExecutionProvider")
     predictor = TimedPredictor(args.threads, providers)
     with subprocess.Popen(
-        [ROOT / "target" / "release" / "examples" / executable, MODELS, IMAGE, str(args.threads)],
+        native_command(IMAGE, args.threads),
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
         env={**os.environ, "CHESSIMG2POS_ONNX_DEVICE": "cuda" if args.gpu else "cpu"},
     ) as native:

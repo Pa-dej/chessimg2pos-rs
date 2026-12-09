@@ -5,11 +5,14 @@ import init, {
 
 const get = id => document.getElementById(id);
 const modelBase = new URLSearchParams(location.search).get("models") || "models/";
-const glyph = {k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟"};
+const pieces = {k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn"};
+const pieceNames = {k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn"};
 const cpuEngine = globalThis.ort;
 const vendorUrl = new URL("./vendor/", import.meta.url).href;
 let last, side = "w", currentRead = 0, cpuBackend;
 let queue = Promise.resolve();
+let benchmarkRequest;
+let benchmarkFile;
 
 async function openBackend(engine, provider, label) {
   engine.env.wasm.wasmPaths = vendorUrl;
@@ -47,10 +50,13 @@ let ready = (async () => {
       }
     }
     backend ??= await wasmBackend();
+    get("status").classList.remove("is-working");
     get("status").textContent = `Ready · ${backend.label}`;
     return backend;
   } catch (error) {
-    get("status").textContent = "Could not load models: " + error.message;
+    console.error(error);
+    get("status").classList.remove("is-working");
+    get("status").textContent = "Could not load the recognition models.";
     return false;
   }
 })();
@@ -106,15 +112,24 @@ async function recognize(backend, image) {
   return {prediction, image, ms: performance.now() - start, backend: backend.label};
 }
 
-function schedule(image, read) {
-  queue = queue.then(() => run(image, read));
+function schedule(image, file, read) {
+  if (read !== currentRead) return;
+  drawImage(image);
+  queue = queue.then(async () => {
+    await run(image, read);
+    if (read === currentRead) {
+      benchmarkFile = file;
+      void benchmark();
+    }
+  });
 }
 
 async function run(image, read) {
   try {
     const backend = await ready;
     if (!backend || read !== currentRead) return;
-    get("status").textContent = `Reading board · ${backend.label}`;
+    get("status").classList.add("is-working");
+    get("status").textContent = `Recognizing board · ${backend.label}`;
     let result;
     try {
       result = await recognize(backend, image);
@@ -125,24 +140,27 @@ async function run(image, read) {
       await Promise.allSettled([backend.board.release(), backend.locator.release()]);
       const cpu = await ready;
       if (read !== currentRead) return;
-      get("status").textContent = `Reading board · ${cpu.label}`;
+      get("status").textContent = `Recognizing board · ${cpu.label}`;
       result = await recognize(cpu, image);
     }
     if (read !== currentRead) return;
     if (backend.engine !== cpuEngine && result.backend === backend.label && needsCpuCheck(result.prediction)) {
-      get("status").textContent = "Checking recognition · WASM (CPU)";
+      get("status").textContent = "Checking position · WASM (CPU)";
       result = await recognize(await wasmBackend(), image);
     }
     if (read !== currentRead) return;
     if (uncertain(result.prediction)) {
       get("out").hidden = true;
-      get("status").textContent = "Could not recognize this position reliably.";
+      get("status").textContent = "Could not recognize the position reliably.";
       return;
     }
     last = result;
     show();
   } catch (error) {
-    if (read === currentRead) get("status").textContent = "Could not read the board: " + error.message;
+    console.error(error);
+    if (read === currentRead) get("status").textContent = "Could not recognize the board.";
+  } finally {
+    if (read === currentRead) get("status").classList.remove("is-working");
   }
 }
 
@@ -157,149 +175,261 @@ function needsCpuCheck(prediction) {
     || white.filter(piece => piece === "K").length > 1 || black.filter(piece => piece === "k").length > 1;
 }
 
+function showFen() {
+  const fen = last.prediction.fen + " " + side + " - - 0 1";
+  get("fen").value = fen;
+  get("lichess").href = "https://lichess.org/analysis/" + fen.replaceAll(" ", "_");
+}
+
 function show() {
   const {prediction, image, ms, backend} = last;
-  const fen = prediction.fen + " " + side + " - - 0 1";
-  get("fen").textContent = fen;
-  get("lichess").href = "https://lichess.org/analysis/" + fen.replaceAll(" ", "_");
+  showFen();
   const bottom = prediction.orientation === "black" ? "Black" : "White";
   const changes = prediction.legality_changes;
-  const corrections = changes ? ` · ${changes} ${changes === 1 ? "correction" : "corrections"}` : "";
+  const corrections = changes ? ` · square corrections: ${changes}` : "";
   const confidence = prediction.confidence === undefined ? "" : ` · confidence ${(100 * prediction.confidence).toFixed(1)}%`;
-  get("meta").textContent = `Bottom side: ${bottom}${confidence} · ${ms.toFixed(0)} ms · ${backend}${corrections}`;
-  const board = get("board");
-  board.replaceChildren();
-  expand_fen(prediction.fen).split("/").forEach((row, rank) => {
-    [...row].forEach((piece, file) => {
-      const cell = document.createElement("div");
-      cell.className = (rank + file) % 2 ? "d" : "l";
-      if (piece !== "1") {
-        cell.textContent = glyph[piece.toLowerCase()];
-        cell.classList.add(piece === piece.toUpperCase() ? "w" : "b");
-      }
-      board.appendChild(cell);
-    });
+  get("meta").textContent = `${bottom} at the bottom${confidence} · ${ms.toFixed(0)} ms · ${backend}${corrections}`;
+  renderBoard(expand_fen(prediction.fen).replaceAll("/", ""));
+  drawImage(image, prediction.board_corners);
+  get("out").hidden = false;
+  get("position-empty").hidden = true;
+  get("status").textContent = "Position recognized";
+}
+
+function renderBoard(placement = "1".repeat(64)) {
+  const cells = [...placement].map((piece, index) => {
+    const cell = document.createElement("div");
+    const rank = Math.floor(index / 8);
+    const file = index % 8;
+    cell.className = "cell " + ((rank + file) % 2 ? "d" : "l");
+    const addCoordinate = (kind, text) => {
+      const label = document.createElement("span");
+      label.className = `coordinate ${kind}-label`;
+      label.setAttribute("aria-hidden", "true");
+      label.textContent = text;
+      cell.appendChild(label);
+    };
+    if (file === 0) addCoordinate("rank", 8 - rank);
+    if (rank === 7) addCoordinate("file", "abcdefgh"[file]);
+    if (piece === "1") return cell;
+    const type = piece.toLowerCase();
+    const white = piece === piece.toUpperCase();
+    const wrap = document.createElement("span");
+    wrap.className = "piece-wrap";
+    wrap.role = "img";
+    wrap.ariaLabel = `${"abcdefgh"[file]}${8 - rank} · ${white ? "White" : "Black"} · ${pieceNames[type]}`;
+    const icon = document.createElement("span");
+    icon.className = white ? "piece white" : "piece";
+    icon.style.setProperty("--piece", 'url("pieces/chess-' + pieces[type] + '.svg")');
+    wrap.appendChild(icon);
+    cell.appendChild(wrap);
+    return cell;
   });
+  get("board").replaceChildren(...cells);
+}
+
+function drawImage(image, corners) {
   const view = get("view");
   view.width = image.naturalWidth;
   view.height = image.naturalHeight;
   const context = view.getContext("2d");
   context.drawImage(image, 0, 0);
-  context.strokeStyle = "#e0218a";
-  context.lineWidth = Math.max(2, view.width / 200);
-  const [first, ...rest] = prediction.board_corners;
-  context.beginPath();
-  context.moveTo(...first);
-  rest.forEach(point => context.lineTo(...point));
-  context.closePath();
-  context.stroke();
-  get("out").hidden = false;
-  get("status").textContent = "";
+  if (corners) {
+    const [first, ...rest] = corners;
+    context.strokeStyle = "#d34516";
+    context.lineWidth = Math.max(2, view.width / 200);
+    context.beginPath();
+    context.moveTo(...first);
+    rest.forEach(point => context.lineTo(...point));
+    context.closePath();
+    context.stroke();
+  }
+  view.hidden = false;
+  get("image-empty").hidden = true;
 }
 
-function loadFile(file) {
-  if (!file || !file.type.startsWith("image/")) return;
+function beginRead() {
   const read = ++currentRead;
+  benchmarkRequest?.abort();
+  benchmarkFile = undefined;
+  last = undefined;
+  get("out").hidden = true;
+  get("fen").value = "";
+  get("view").hidden = true;
+  get("image-empty").hidden = false;
+  get("position-empty").hidden = false;
+  get("status").classList.add("is-working");
+  get("status").textContent = "Opening image…";
+  get("compare-status").textContent = "Waiting for image recognition…";
+  renderBoard();
+  renderChart();
+  return read;
+}
+
+function loadFile(file, read) {
+  if (!file || !file.type.startsWith("image/")) return;
+  read ??= beginRead();
   const image = new Image();
   const url = URL.createObjectURL(file);
   image.onload = () => {
     URL.revokeObjectURL(url);
-    schedule(image, read);
+    schedule(image, file, read);
   };
   image.onerror = () => {
     URL.revokeObjectURL(url);
-    if (read === currentRead) get("status").textContent = "Could not open the image.";
+    if (read !== currentRead) return;
+    get("status").classList.remove("is-working");
+    get("status").textContent = "Could not open the image.";
+    get("compare-status").textContent = "Choose another image.";
   };
   image.src = url;
 }
 
-const drop = get("drop");
-drop.onclick = () => get("file").click();
-drop.onkeydown = event => {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    get("file").click();
-  }
+get("drop").onclick = () => get("file").click();
+get("file").onchange = event => {
+  loadFile(event.target.files[0]);
+  event.target.value = "";
 };
-get("file").onchange = event => loadFile(event.target.files[0]);
-drop.ondragover = event => {
+window.addEventListener("dragover", event => {
+  if (!event.dataTransfer.types.includes("Files")) return;
   event.preventDefault();
-  drop.classList.add("over");
-};
-drop.ondragleave = () => drop.classList.remove("over");
-drop.ondrop = event => {
+  document.body.classList.add("over");
+});
+window.addEventListener("dragleave", event => {
+  if (!event.relatedTarget) document.body.classList.remove("over");
+});
+window.addEventListener("drop", event => {
+  if (!event.dataTransfer.types.includes("Files")) return;
   event.preventDefault();
-  drop.classList.remove("over");
+  document.body.classList.remove("over");
   loadFile(event.dataTransfer.files[0]);
-};
+});
 window.addEventListener("paste", event => {
   const item = [...event.clipboardData.items].find(item => item.type.startsWith("image/"));
   if (item) loadFile(item.getAsFile());
 });
-get("copy").onclick = () => navigator.clipboard.writeText(get("fen").textContent);
+get("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(get("fen").value);
+    get("status").textContent = "FEN copied";
+  } catch {
+    get("fen").select();
+    get("status").textContent = "FEN selected for copying";
+  }
+};
 get("turn").onclick = () => {
   side = side === "w" ? "b" : "w";
   get("turn").textContent = side === "w" ? "White to move" : "Black to move";
-  if (last) show();
+  if (last) showFen();
+};
+function showCoordinates() {
+  get("board").classList.toggle("show-coordinates", get("coordinates").checked);
+}
+get("coordinates").onchange = showCoordinates;
+
+get("compare-try").onclick = async () => {
+  const read = beginRead();
+  try {
+    const response = await fetch("./compare.png");
+    if (!response.ok) throw new Error("Sample unavailable");
+    const file = new Blob([await response.blob()], {type: "image/png"});
+    if (read === currentRead) loadFile(file, read);
+  } catch {
+    if (read !== currentRead) return;
+    get("status").classList.remove("is-working");
+    get("status").textContent = "Could not open the example.";
+    get("compare-status").textContent = "Choose another image.";
+  }
 };
 
-get("compare-try").onclick = () => {
-  const image = new Image();
-  const read = ++currentRead;
-  image.onload = () => schedule(image, read);
-  image.onerror = () => {
-    if (read === currentRead) get("status").textContent = "Could not open the sample screenshot.";
-  };
-  image.src = new URL("./compare.png", import.meta.url).href;
-  drop.scrollIntoView({block: "start"});
+const modes = {"py-cpu": "Py CPU", "py-gpu": "Py GPU", "rs-cpu": "Rs CPU", "rs-gpu": "Rs GPU"};
+const timings = new Intl.NumberFormat("en", {maximumFractionDigits: 2});
+const chartRows = Object.fromEntries(Object.entries(modes).map(([id, name]) => {
+  const row = document.createElement("div");
+  row.className = id.endsWith("gpu") ? "gpu" : "cpu";
+  const label = document.createElement("dt");
+  label.textContent = name;
+  const time = document.createElement("strong");
+  label.appendChild(time);
+  const track = document.createElement("dd");
+  track.className = "track";
+  track.setAttribute("aria-hidden", "true");
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  track.appendChild(bar);
+  row.append(label, track);
+  get("chart").appendChild(row);
+  return [id, {row, time, bar}];
+}));
+
+let benchmarkDevice = get("device-picker").querySelector("input:checked").value;
+get("device-picker").onchange = event => {
+  benchmarkDevice = event.target.value;
+  if (benchmarkFile) void benchmark();
+  else renderChart();
 };
 
-async function showComparison() {
+function renderChart(results = {}, pending = false) {
+  get("compare-status").classList.toggle("is-working", pending);
+  const maximum = Math.max(0, ...Object.values(results).map(result => result.ms ?? 0));
+  for (const [mode, {row, time, bar}] of Object.entries(chartRows)) {
+    row.hidden = benchmarkDevice !== "both" && !mode.endsWith(benchmarkDevice);
+    const result = results[mode];
+    time.textContent = result?.unavailable ? "Unavailable"
+      : result ? `${timings.format(result.ms)} ms` : pending ? "Measuring…" : "—";
+    const fill = maximum && result?.ms ? 100 * result.ms / maximum : 0;
+    bar.style.transform = `translateX(${fill - 100}%)`;
+  }
+}
+
+async function benchmark() {
+  benchmarkRequest?.abort();
+  const request = benchmarkRequest = new AbortController();
   const status = get("compare-status");
+  status.textContent = "Measuring processing time…";
+  renderChart({}, true);
   try {
-    const response = await fetch(new URL("./compare.json", import.meta.url));
-    if (!response.ok) throw new Error("Benchmark results unavailable");
-    const report = await response.json();
-    const {python, rust, cpu, runs, warmup, onnxRuntime, threads = 1} = report;
-    const maximum = Math.max(python.ms, rust.ms);
-    for (const [name, result] of Object.entries({python, rust})) {
-      get(`compare-${name}-time`).textContent = `${result.ms.toFixed(1)} ms`;
-      get(`compare-${name}-ort`).textContent = `ORT ${onnxRuntime}`;
-      get(`compare-${name}-breakdown`).textContent = `ONNX calls ${result.modelMs.toFixed(2)} ms · Outside ONNX calls ${result.pipelineMs.toFixed(2)} ms`;
-      const bar = get(`compare-${name}-bar`);
-      bar.max = maximum;
-      bar.value = result.ms;
+    const response = await fetch(`./api/benchmark?device=${benchmarkDevice}`, {
+      method: "POST",
+      body: benchmarkFile,
+      headers: {"X-Chess-Preview": "benchmark"},
+      signal: request.signal,
+    });
+    if (request.signal.aborted) return;
+    if (response.status === 413 || response.status === 422) {
+      renderChart();
+      status.textContent = response.status === 413
+        ? "Use an image up to 16 MB and 25 megapixels."
+        : "The benchmark could not open this image.";
+      return;
     }
-    const faster = python.ms < rust.ms ? "Python" : "Native Rust";
-    const ratio = maximum / Math.min(python.ms, rust.ms);
-    get("compare-summary").textContent = ratio < 1.01
-      ? "Similar latency · Same FEN"
-      : `${faster} was ${ratio.toFixed(2)}× as fast · Same FEN`;
-    get("compare-method").textContent = `${cpu} · ${threads} CPU ${threads === 1 ? "thread" : "threads"} per ONNX session. Median of ${runs} runs per implementation after ${warmup} warm-ups. Same screenshot, models and ONNX Runtime revision. Includes image decoding through FEN generation. Excludes model loading.`;
-    status.hidden = true;
-    get("compare-data").hidden = false;
-    showAcceleration(report);
+    if (!response.ok) throw new Error("Benchmark unavailable");
+    const {results, differentFen} = await response.json();
+    if (request.signal.aborted) return;
+    renderChart(results);
+    const unavailable = Object.values(results).some(result => result.unavailable);
+    status.textContent = [
+      unavailable ? "See the server log for unavailable modes." : "Measured from image decoding through FEN generation.",
+      differentFen ? "The runs returned different positions." : "",
+    ].filter(Boolean).join(" ");
   } catch {
-    status.textContent = "Benchmark results are unavailable.";
+    if (request.signal.aborted) return;
+    renderChart();
+    status.textContent = "Start the benchmark server with rust/preview.py.";
   }
 }
 
-async function showAcceleration(cpu) {
-  try {
-    const response = await fetch(new URL("./compare-cuda.json", import.meta.url));
-    if (!response.ok) return;
-    const cuda = await response.json();
-    if (!cuda.gpu || cuda.fen !== cpu.fen || cuda.onnxRuntime !== cpu.onnxRuntime) return;
-    get("compare-gpu-title").textContent = `CUDA on ${cuda.gpu}`;
-    for (const name of ["python", "rust"]) {
-      const speedup = cpu[name].ms / cuda[name].ms;
-      get(`compare-${name}-cuda`).textContent = `${cuda[name].ms.toFixed(1)} ms · ${speedup.toFixed(2)}× CPU speed`;
-    }
-    get("compare-gpu-method").textContent = `Native benchmark · Median of ${cuda.runs} runs after ${cuda.warmup} warm-ups · Same FEN`;
-    get("compare-accelerator").hidden = false;
-  } catch {
-    return;
-  }
+const theme = get("theme");
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  theme.setAttribute("aria-pressed", String(dark));
 }
-
-showComparison();
+setTheme(localStorage.getItem("preview-theme") === "dark");
+theme.onclick = () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  setTheme(dark);
+  localStorage.setItem("preview-theme", dark ? "dark" : "light");
+};
+renderBoard();
+showCoordinates();
+renderChart();
