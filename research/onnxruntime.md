@@ -8,7 +8,7 @@ Keep the existing `board.onnx` and optional `locator.onnx`. Load each session on
 
 Check each output's shape and type, then decode it. Preserve batch order, the two locator passes, and the full-image fallback when the weights directory has no locator. [Session API](https://docs.rs/ort/2.0.0-rc.11/ort/session/struct.Session.html) · [Python ONNX predictor](../python/src/chessimg2pos/v2/onnx_predictor.py)
 
-Use a fixture with named outputs to catch model wiring errors. Use the released weights to compare FEN, orientation, confidence and corners on sample images. Match FEN and orientation exactly. Measure float differences before setting a tolerance. Run on CPU first because provider selection and graph optimizations can change rounding. [Execution providers](https://github.com/pykeio/ort/blob/main/docs/content/perf/execution-providers.mdx) · [Python prediction tests](../python/tests/test_v2.py)
+Use a fixture with named outputs to catch model wiring errors. Use the released weights to compare FEN, orientation, confidence and corners on sample images. Match FEN and orientation exactly. Measure float differences before setting a tolerance. Run on CPU first because provider selection and graph optimizations can change rounding. [Execution providers](https://github.com/pykeio/ort/blob/main/docs/content/perf/execution-providers.mdx)
 
 ## Browser
 

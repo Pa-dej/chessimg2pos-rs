@@ -133,8 +133,6 @@ python compare.py --cpu "CPU name" --threads 6
 python compare.py --cpu "CPU name" --gpu "GPU name" --output web/compare-cuda.json
 ```
 
-See the [migration map](MAP.md) for verification and remaining compatibility work.
-
 ## 🙏 Acknowledgements
 
 The first versions of this project built on:
