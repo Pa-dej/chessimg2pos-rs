@@ -46,7 +46,7 @@ How the suites were made, so you can judge the numbers:
 <div align="center">
 
 #### 📷 Input:
-<img src="https://raw.githubusercontent.com/mdicio/chessimg2pos/master/python/images/chess_image.png" width=240 />
+<img src="https://github.com/mdicio/chessimg2pos/blob/master/images/chess_image.png?raw=true" width=240 />
 
 #### 🎯 Predicted FEN:
 `8/8/8/4p1K1/2k1P3/8/8/8`
@@ -66,7 +66,7 @@ How the suites were made, so you can judge the numbers:
 The Rust CLI runs the release models with ONNX Runtime. Set `ORT_DYLIB_PATH` to the ONNX Runtime 1.23 shared library before running inference or checking an export.
 
 ```bash
-cargo run --manifest-path rust/Cargo.toml --release --bin chessimg2pos -- --weights rust/web/models python/images/chess_image.png
+cargo run --release --bin chessimg2pos -- --weights web/models images/chess_image.png
 ```
 
 For native CUDA inference, set `CHESSIMG2POS_ONNX_DEVICE=cuda` before starting the Rust CLI. Point `ORT_DYLIB_PATH` at the GPU build of ONNX Runtime. Make the compatible CUDA and cuDNN libraries available to ONNX Runtime. An explicit CUDA request reports an error if the provider cannot initialize. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
@@ -78,8 +78,8 @@ For CPU inference, set `CHESSIMG2POS_ONNX_DEVICE=cpu` and optionally `CHESSIMG2P
 Training and export use LibTorch 2.6. Set `LIBTORCH` to its installation directory and add its `lib` directory to the runtime library search path. To build against an existing PyTorch 2.6 installation, set `LIBTORCH_USE_PYTORCH=1` instead.
 
 ```bash
-cargo run --manifest-path rust/Cargo.toml --release --features training --bin chessimg2pos-train -- --sampler manifest:/path/to/dataset --out runs/v2
-cargo run --manifest-path rust/Cargo.toml --release --features export --bin chessimg2pos-export-onnx -- runs/v2/final.zip --out rust/web/models --check python/images
+cargo run --release --features training --bin chessimg2pos-train -- --sampler manifest:/path/to/dataset --out runs/v2
+cargo run --release --features export --bin chessimg2pos-export-onnx -- runs/v2/final.zip --out web/models --check images
 ```
 
 Resume training with `--resume runs/v2/last.zip` to restore the model, optimizer and step. Python `.pt` checkpoints can supply model weights for a fresh schedule or ONNX export.
@@ -92,16 +92,16 @@ Run the following commands from the repository root with Rust and Cargo installe
 ```bash
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.105 --locked
-cargo build --locked --manifest-path rust/web/Cargo.toml --release --target wasm32-unknown-unknown
-wasm-bindgen --target web --out-dir rust/web/pkg rust/web/target/wasm32-unknown-unknown/release/chessimg2pos_web.wasm
+cargo build --locked --manifest-path web/Cargo.toml --release --target wasm32-unknown-unknown
+wasm-bindgen --target web --out-dir web/pkg web/target/wasm32-unknown-unknown/release/chessimg2pos_web.wasm
 ```
 
-Download the [ONNX model archive](https://github.com/mdicio/chessimg2pos/releases/download/v0.2.0/chessimg2pos-v2-onnx.zip). Extract `board.onnx` and `locator.onnx` directly into `rust/web/models/`.
+Download the [ONNX model archive](https://github.com/mdicio/chessimg2pos/releases/download/v0.2.0/chessimg2pos-v2-onnx.zip). Extract `board.onnx` and `locator.onnx` directly into `web/models/`.
 
 Start a local HTTP server. With Node.js and npm installed, you can use [http-server](https://github.com/http-party/http-server).
 
 ```bash
-npx --yes http-server@14.1.1 rust/web -a 127.0.0.1 -p 8000 -c-1
+npx --yes http-server@14.1.1 web -a 127.0.0.1 -p 8000 -c-1
 ```
 
 Keep the server running and open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Click **Try example** to check that the board appears and the FEN starts with `8/8/8/4p1K1/2k1P3/8/8/8`. You can also choose, drop or paste your own screenshot. The result shows whether recognition ran on WebGPU or CPU WebAssembly.
@@ -112,28 +112,28 @@ To enable the timing chart, stop the static server and start the local compariso
 
 ```bash
 python -m pip install numpy Pillow requests onnxruntime==1.23.2
-cargo build --locked --manifest-path rust/Cargo.toml --release --no-default-features --features onnx --example compare
+cargo build --locked --release --no-default-features --features onnx --example compare
 ```
 
 On Windows PowerShell, for example:
 
 ```powershell
 $env:ORT_DYLIB_PATH = "C:/path/to/onnxruntime.dll"
-python rust/preview.py
+python preview.py
 ```
 
 For GPU comparison, use `onnxruntime-gpu==1.23.2` in place of `onnxruntime`, point `ORT_DYLIB_PATH` to the CUDA build of the shared library, and make CUDA and cuDNN available to both runtimes. See the [ONNX Runtime CUDA requirements](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html#requirements).
 
-Reload [http://127.0.0.1:8000/](http://127.0.0.1:8000/) and select an image. Choose **CPU**, **GPU**, or **Both** to run Python and Rust on the selected hardware. The chart shows the median of three runs after one warm-up per mode, from decoding the image through generating FEN. GPU rows show **Unavailable** on a CPU-only setup. If port 8000 is occupied, pass `--port 8001` to `rust/preview.py` and open the URL it prints.
+Reload [http://127.0.0.1:8000/](http://127.0.0.1:8000/) and select an image. Choose **CPU**, **GPU**, or **Both** to run Python and Rust on the selected hardware. The chart shows the median of three runs after one warm-up per mode, from decoding the image through generating FEN. GPU rows show **Unavailable** on a CPU-only setup. If port 8000 is occupied, pass `--port 8001` to `preview.py` and open the URL it prints.
 
 The benchmark below regenerates the JSON reports for the bundled screenshot. The Python and native ONNX Runtime builds must use the same source revision.
 
 ```bash
-python rust/compare.py --cpu "CPU name" --threads 6
-python rust/compare.py --cpu "CPU name" --gpu "GPU name" --output rust/web/compare-cuda.json
+python compare.py --cpu "CPU name" --threads 6
+python compare.py --cpu "CPU name" --gpu "GPU name" --output web/compare-cuda.json
 ```
 
-See the [migration map](rust/MAP.md) for verification and remaining compatibility work.
+See the [migration map](MAP.md) for verification and remaining compatibility work.
 
 ## 🙏 Acknowledgements
 

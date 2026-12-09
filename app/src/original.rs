@@ -5,9 +5,9 @@ use std::process::{Command, ExitCode, ExitStatus};
 
 const ROOT: &str = match option_env!("RUST_ANYTHING_REPO") {
     Some(root) => root,
-    None => concat!(env!("CARGO_MANIFEST_DIR"), "/../.."),
+    None => concat!(env!("CARGO_MANIFEST_DIR"), "/.."),
 };
-const RUN: &[&str] = &["python", "rust/reference_cli.py"];
+const RUN: &[&str] = &["python", "reference_cli.py"];
 const FALLBACK_LOG: &str = "RUST_ANYTHING_FALLBACK_LOG";
 const ORIGINAL_BASE: &str = "RUST_ANYTHING_ORIGINAL_BASE";
 

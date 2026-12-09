@@ -415,7 +415,7 @@ async function benchmark() {
   } catch {
     if (request.signal.aborted) return;
     renderChart();
-    status.textContent = "Start the benchmark server with rust/preview.py.";
+    status.textContent = "Start the benchmark server with preview.py.";
   }
 }
 

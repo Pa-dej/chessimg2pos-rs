@@ -19,7 +19,7 @@ IMAGE = WEB / "compare.png"
 MODELS = WEB / "models"
 WARMUP = 8
 RUNS = 40
-sys.path.insert(0, str(ROOT.parent / "python" / "src"))
+sys.path.insert(0, str(ROOT / "python" / "src"))
 
 from chessimg2pos.v2.onnx_predictor import OnnxPredictorV2
 
