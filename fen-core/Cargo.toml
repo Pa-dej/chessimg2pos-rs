@@ -2,4 +2,9 @@
 name = "chessimg2pos-fen"
 version = "0.2.1"
 edition = "2024"
-publish = false
+description = "FEN placement helpers (expand, compress, flip, index conversion) for chess board recognition"
+license = "MIT"
+repository = "https://github.com/Pa-dej/chessimg2pos-rs"
+readme = "../README.md"
+keywords = ["chess", "fen"]
+categories = ["data-structures"]
